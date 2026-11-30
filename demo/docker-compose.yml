@@ -1,0 +1,26 @@
+services:
+  sentinel-api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    command: ["uvicorn", "sentinel.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; r=httpx.get('http://localhost:8000/health'); assert r.status_code==200"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  sentinel-ui:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    ports:
+      - "8501:8501"
+    environment:
+      - SENTINEL_API_URL=http://sentinel-api:8000
+    command: ["streamlit", "run", "demo/ui.py", "--server.address", "0.0.0.0", "--server.port", "8501"]
+    depends_on:
+      sentinel-api:
+        condition: service_healthy
